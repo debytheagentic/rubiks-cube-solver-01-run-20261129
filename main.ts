@@ -277,7 +277,7 @@ for (let k = 0; k < ids.length; k++) {
   if (!mv.length) {
     const c = parse(text);
     if (c) {
-      const r = search(c, 30, Math.min(40000000, pool - future), true, 0);
+      const r = search(c, 30, Math.min(40000000, Math.max(RESERVE, pool - future)), true, 0);
       pool -= r.nodes;
       mv = r.moves ?? [];
     }
