@@ -12,13 +12,15 @@ answers a drawn set of ten scrambled cubes with the shortest move strings it can
 searches by node count, never by the clock, so two executions answer the same bytes.
 
 The solver is Kociemba's two-phase search with the hardened move and pruning tables cubejs 1.3.2
-uses, run as a small portfolio. The first search is on the cube itself. The other two rotate the
-cube so that its R-L and F-B axes lie on U-D, which makes the phase-1 goal subgroup
-`<U,D,R2,L2,F2,B2>` a different subgroup of the original cube; each rotation gets its own node
-budget and the shortest verified answer wins. This matters because a cube's shortest solution may
-pass through one phase-1 subgroup without passing through the others: on a fresh ten-cube set the
-default axis alone answers 19-20 moves, while the rotations find 15, 16 and 18 for cubes the default
-misses. Searches are cut off once a 16-move answer is in hand.
+uses, run as a small portfolio. The first search is on the cube itself, the second on its inverse
+(which finds solutions whose phase-2 part comes first), and the last two on rotations that put the
+R-L and F-B axes on U-D, which makes the phase-1 goal subgroup `<U,D,R2,L2,F2,B2>` a different
+subgroup of the original cube. Each view gets its own node budget, the shortest verified answer
+wins, and a search stops early once a 16-move answer is in hand. The third-axis view only runs on
+cubes the first three leave at 20 moves or more, which is where it earns its budget.
 
-Measured with the kit's tools on a freshly drawn set (`/tmp/rb_new`, true par): score 812,156,
-10/10 solved, about 47 s wall. Practice set: 689,073, identical bytes over two runs.
+Measured with the kit's tools on a freshly drawn set (`/tmp/rb_new`, true par): score 839,660,
+10/10 solved, 36 s wall. Practice set: 694,033, 46 s wall, identical bytes over two runs, 33 KB.
+The paid places start at 843,270; the gap is real and measured, not fresh: deeper searches of the
+cubes still at 19 (up to 100 million nodes, all three phase-1 subgroups, forward and inverse) and
+target-length searches at 16-18 find nothing shorter, so 19 is this method's floor for them.

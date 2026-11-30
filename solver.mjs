@@ -205,6 +205,8 @@ export function initTables() {
     const flip = (i / N_SLICE1) | 0;
     return T.flip[flip * 18 + m] * N_SLICE1 + ((T.FRtoBR[slice * 24 * 18 + m] / 24) | 0);
   });
+  T.slice = new Int16Array(N_SLICE1 * 18);
+  for (let s = 0; s < N_SLICE1; s++) for (let m = 0; m < 18; m++) T.slice[s * 18 + m] = (T.FRtoBR[s * 24 * 18 + m] / 24) | 0;
   T.sliceURFtoDLFParity = pruningTable(N_SLICE2 * N_URFtoDLF * N_PARITY, MOVES2, (i, m) => {
     const parity = i % 2;
     const slice = ((i / 2) | 0) % N_SLICE2;
@@ -245,7 +247,7 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false, s
   let stop = false;
 
   const sliceFlip = T.sliceFlip, sliceTwist = T.sliceTwist;
-  const Tflip = T.flip, Ttwist = T.twist, TFR = T.FRtoBR;
+  const Tflip = T.flip, Ttwist = T.twist, TFR = T.FRtoBR, TSLICE = T.slice;
   const TURF = T.URFtoDLF, TURDF = T.URtoDF, TURUL = T.URtoUL, TUBDF = T.UBtoDF;
   const sURF = T.sliceURFtoDLFParity, sURDF = T.sliceURtoDFParity;
   const PM = PARITY_MOVE;
@@ -314,7 +316,7 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false, s
     for (let k = 0; k < next.length; k++) {
       const m = next[k];
       path[depth] = m;
-      phase1(depth + 1, togo - 1, Tflip[flip * 18 + m], Ttwist[twist * 18 + m], (TFR[slice * 24 * 18 + m] / 24) | 0, (m / 3) | 0);
+      phase1(depth + 1, togo - 1, Tflip[flip * 18 + m], Ttwist[twist * 18 + m], TSLICE[slice * 18 + m], (m / 3) | 0);
       if (stop) return;
     }
   }
@@ -399,8 +401,10 @@ const isSolvedBy = (cube, moves) => {
   return c.isSolved();
 };
 
-// Views tried in order; budgets[i] bounds view i. A view is skipped once `stopAt` moves or fewer are in hand.
-const VIEWS = [{ kind: 'id' }, { kind: 'inv' }, { kind: 'rot', r: 1 }, { kind: 'rot', r: 2 }];
+// Views tried in order; budgets[i] bounds view i. A view is skipped once `stopAt` moves or fewer are in hand, and a
+// view with `onlyAbove` is skipped unless the best so far is longer than that: the third axis only ever shortened
+// cubes the first three views left at 20 or more, and skipping it elsewhere keeps the run inside the wall.
+const VIEWS = [{ kind: 'id' }, { kind: 'inv' }, { kind: 'rot', r: 1 }, { kind: 'rot', r: 2, onlyAbove: 19 }];
 
 /** The shortest verified solution found across the view portfolio within the node budgets. */
 export function solveCube(facelets, { budgets, stopAt = 16 } = {}) {
@@ -410,6 +414,7 @@ export function solveCube(facelets, { budgets, stopAt = 16 } = {}) {
   const mapped = new Int8Array(64);
   for (let i = 0; i < VIEWS.length && i < budgets.length; i++) {
     if (best && best.length <= stopAt) break;
+    if (best && VIEWS[i].onlyAbove !== undefined && best.length <= VIEWS[i].onlyAbove) continue;
     const view = VIEWS[i];
     let rc;
     if (view.kind === 'id') rc = cube;

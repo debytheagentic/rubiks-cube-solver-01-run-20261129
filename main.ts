@@ -14,7 +14,7 @@ const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // independent of machine speed; each search stops early once it has a 16-move answer.
 const STOP_AT = 16;
 const BUDGETS = [11_000_000, 6_000_000, 7_000_000, 21_000_000];
-const SEED_NODES = 8_000_000;
+const SEED_NODES = 40_000_000;
 
 initTables();
 
