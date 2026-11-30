@@ -9,8 +9,11 @@ import { initTables, solve } from './twophase.mjs';
 
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// Per-cube search nodes. 10 x 16M is ~160M nodes: ~16 s of search on a Celeron J4105 beside the ~5 s of table build,
-// leaving >2x headroom under 60 s. Deterministic: same budget, same moves, every run.
+// A valid answer must exist for every cube: an unanswered instance gate-fails the whole entry. So each cube is first
+// seeded with two-phase's first solution at <=22 moves, which is cheap (<= ~1.2M nodes per cube on the practice set),
+// and only then is the fixed shortening budget spent improving on it. The bounded search can therefore never be the
+// sole path to an answer. A maxLength:30 first-solution retry is the last resort if even the seed comes back empty.
+const SEED = 8_000_000;
 const NODES = 16_000_000;
 
 initTables();
@@ -22,11 +25,11 @@ for (const id of ids) {
   const cube = Cube.fromFacelets(text);
   let moves = [];
   if (cube !== null) {
-    const r = solve(cube, { maxLength: 22, nodes: NODES, first: false });
-    // A cube drawn here is at most 18 moves from solved, so a <=22 solution always exists; the first=true retry only
-    // guards the (unseen in practice) case where the shortening search never finishes a split inside its budget.
-    const got = r.moves ?? solve(cube, { maxLength: 22, nodes: NODES, first: true }).moves;
-    moves = got ?? [];
+    let best = solve(cube, { maxLength: 22, nodes: SEED, first: true }).moves;
+    const r = solve(cube, { maxLength: 22, nodes: NODES, first: false }).moves;
+    if (r && (!best || r.length <= best.length)) best = r;
+    if (!best) best = solve(cube, { maxLength: 30, nodes: NODES, first: true }).moves;
+    moves = best ?? [];
   }
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), moves.map(moveName).join(' ') + '\n');
