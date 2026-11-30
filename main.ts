@@ -228,10 +228,16 @@ const invert = (c) => {
 };
 const invM = (m) => m - (m % 3) + ((2 - (m % 3)) % 3);
 
-function answer(text, budgets, stop) {
+// One deterministic node pool for the whole set: ids are visited in sorted order, so the answers are a pure function
+// of the inputs, and the wall is bounded for any cube mix. Each cube keeps a reserve so it is always answered.
+const RESERVE = 5000000;
+const POOL = 300000000;
+let pool = POOL;
+
+function answer(text, budgets, stop, limit) {
   const c = parse(text);
   if (!c) return [];
-  let best = null;
+  let best = null, spent = 0;
   for (let v = 0; v < VIEWS.length; v++) {
     if (best && best.length <= stop) break;
     const w = VIEWS[v];
@@ -240,7 +246,9 @@ function answer(text, budgets, stop) {
     if (w.inv) rc = invert(c);
     else if (!w.p) rc = c;
     else { rc = parse(rot(text, w.p, w.r)); if (!rc) continue; }
-    const r = search(rc, 22, budgets[v], false, stop);
+    const r = search(rc, 22, Math.max(0, Math.min(budgets[v], limit - spent)), false, stop);
+    spent += r.nodes;
+    pool -= r.nodes;
     if (!r.moves) continue;
     if (w.inv) {
       const n = r.moves.length;
@@ -261,10 +269,19 @@ function answer(text, budgets, stop) {
 
 init();
 const ids = readdirSync(I, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-for (const id of ids) {
+for (let k = 0; k < ids.length; k++) {
+  const id = ids[k];
   const text = readFileSync(join(I, id, 'cube.txt'), 'utf8').trim();
-  let mv = answer(text, [11000000, 6000000, 7000000, 21000000], 16);
-  if (!mv.length) { const c = parse(text); if (c) mv = search(c, 30, 40000000, true, 0).moves ?? []; }
+  const future = RESERVE * (ids.length - 1 - k);
+  let mv = answer(text, [11000000, 6000000, 7000000, 21000000], 16, pool - future - RESERVE);
+  if (!mv.length) {
+    const c = parse(text);
+    if (c) {
+      const r = search(c, 30, Math.min(40000000, pool - future), true, 0);
+      pool -= r.nodes;
+      mv = r.moves ?? [];
+    }
+  }
   mkdirSync(join(O, id), { recursive: true });
   writeFileSync(join(O, id, 'solution.txt'), mv.map((m) => F[(m / 3) | 0] + ['', '2', "'"][m % 3]).join(' ') + '\n');
 }
