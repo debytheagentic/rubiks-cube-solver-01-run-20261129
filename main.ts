@@ -10,10 +10,10 @@ import { initTables, solve, solveCube } from './solver.mjs';
 const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// Deterministic node budget (originally one search): the identity search answers every cube; the R-L and F-B axes add
-// two chances to find a shorter solution. Fixed counts make the output independent of machine speed.
+// Deterministic node budgets, one per view (identity, inverse, R-L axis, F-B axis). Fixed counts make the output
+// independent of machine speed; each search stops early once it has a 16-move answer.
 const STOP_AT = 16;
-const BUDGETS = [11_000_000, 8_000_000, 21_000_000];
+const BUDGETS = [11_000_000, 6_000_000, 7_000_000, 21_000_000];
 const SEED_NODES = 8_000_000;
 
 initTables();

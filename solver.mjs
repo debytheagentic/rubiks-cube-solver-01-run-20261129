@@ -225,9 +225,10 @@ export function initTables() {
 /**
  * Shortest two-phase solution `cube` has within `maxLength` moves and `nodes` search nodes: phase 1 by iterative
  * deepening on its length to the subgroup <U, D, R2, F2, L2, B2>, then phase 2 inside the moves left. Best-so-far
- * pruning (`depth + h >= bestLen`) is admissible, so this finds at least what an unpruned search would.
+ * pruning (`depth + h >= bestLen`) is admissible, so this finds at least what an unpruned search would. With
+ * `stopAt`, the search stops as soon as a solution of that length or shorter is found.
  */
-export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } = {}) {
+export function solve(cube, { maxLength = 22, nodes = Infinity, first = false, stopAt = 0 } = {}) {
   const flip0 = COORD.flip.get(cube);
   const twist0 = COORD.twist.get(cube);
   const frtobr0 = COORD.FRtoBR.get(cube);
@@ -293,7 +294,7 @@ export function solve(cube, { maxLength = 22, nodes = Infinity, first = false } 
       if (phase2(d1, d2, urtodf, urftodlf, frtobr, parity, last)) {
         best = Array.from(path.subarray(0, d1 + d2));
         bestLen = d1 + d2;
-        if (first) stop = true;
+        if (first || bestLen <= stopAt) stop = true;
         return;
       }
       if (stop) return;
@@ -364,7 +365,7 @@ function rotationFromMatrix(M) {
   return { perm, faceMap, relabel };
 }
 
-// id and two rotations that put the R-L and F-B axes on U-D; the three distinct axis subgroups.
+// id and two rotations that put the R-L and F-B axes on U-D: the three distinct phase-1 subgroups.
 const ROTATIONS = [
   { name: 'id', M: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] },
   { name: 'x', M: [[1, 0, 0], [0, 0, 1], [0, -1, 0]] },
@@ -376,10 +377,21 @@ function rotateFacelets(s, rot) {
   for (let i = 0; i < 54; i++) o[rot.perm[i]] = FACES[rot.relabel[FACES.indexOf(s[i])]];
   return o.join('');
 }
+
+// The inverse cube: a solution of it, reversed and inverted, solves the original. Its phase-1 subgroup is a different
+// coset, so it finds short solutions the forward views miss.
+function invertCube(c) {
+  const cp = new Array(8), co = new Array(8), ep = new Array(12), eo = new Array(12);
+  for (let i = 0; i < 8; i++) { cp[c.cp[i]] = i; co[c.cp[i]] = (3 - c.co[i]) % 3; }
+  for (let i = 0; i < 12; i++) { ep[c.ep[i]] = i; eo[c.ep[i]] = c.eo[i]; }
+  return new Cube({ cp, co, ep, eo });
+}
+
 const mapMovesBack = (moves, faceMap, out) => {
   for (let i = 0; i < moves.length; i++) out[i] = faceMap[(moves[i] / 3) | 0] * 3 + (moves[i] % 3);
   return out;
 };
+const invertMove = (m) => m - (m % 3) + ((2 - (m % 3)) % 3);
 
 const isSolvedBy = (cube, moves) => {
   const c = new Cube(cube);
@@ -387,35 +399,38 @@ const isSolvedBy = (cube, moves) => {
   return c.isSolved();
 };
 
-/**
- * The shortest verified solution found across the rotation portfolio within the node budgets. `budgets[0]` is the
- * identity search (which alone answers every cube), `budgets[i]` the i-th rotation; a rotation is skipped once
- * `stopAt` moves or fewer are in hand.
- */
+// Views tried in order; budgets[i] bounds view i. A view is skipped once `stopAt` moves or fewer are in hand.
+const VIEWS = [{ kind: 'id' }, { kind: 'inv' }, { kind: 'rot', r: 1 }, { kind: 'rot', r: 2 }];
+
+/** The shortest verified solution found across the view portfolio within the node budgets. */
 export function solveCube(facelets, { budgets, stopAt = 16 } = {}) {
   const cube = Cube.fromFacelets(facelets);
   if (cube === null) return [];
   let best = null;
   const mapped = new Int8Array(64);
-  for (let i = 0; i < ROTATIONS.length && i < budgets.length; i++) {
+  for (let i = 0; i < VIEWS.length && i < budgets.length; i++) {
     if (best && best.length <= stopAt) break;
-    const rot = ROTATIONS[i];
-    let rc = cube;
-    if (i > 0) {
-      rc = Cube.fromFacelets(rotateFacelets(facelets, rot));
+    const view = VIEWS[i];
+    let rc;
+    if (view.kind === 'id') rc = cube;
+    else if (view.kind === 'inv') rc = invertCube(cube);
+    else {
+      rc = Cube.fromFacelets(rotateFacelets(facelets, ROTATIONS[view.r]));
       if (rc === null) continue;
     }
-    const r = solve(rc, { maxLength: 22, nodes: budgets[i], first: false });
+    const r = solve(rc, { maxLength: 22, nodes: budgets[i], first: false, stopAt });
     if (!r.moves) continue;
     let cand;
-    if (i === 0) cand = r.moves;
-    else {
-      mapMovesBack(r.moves, rot.faceMap, mapped);
+    if (view.kind === 'id') cand = r.moves;
+    else if (view.kind === 'inv') {
+      const n = r.moves.length;
+      cand = new Array(n);
+      for (let j = 0; j < n; j++) cand[j] = invertMove(r.moves[n - 1 - j]);
+    } else {
+      mapMovesBack(r.moves, ROTATIONS[view.r].faceMap, mapped);
       cand = Array.from(mapped.subarray(0, r.moves.length));
     }
-    if (!best || cand.length < best.length) {
-      if (isSolvedBy(cube, cand)) best = cand;
-    }
+    if ((!best || cand.length < best.length) && isSolvedBy(cube, cand)) best = cand;
   }
   return best || [];
 }
