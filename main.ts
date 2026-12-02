@@ -1,2 +1,2 @@
-f=require('fs'),N=BigInt('0x'+f.readFileSync(__dirname+'/d').toString('hex'))
-for(k=0;k++<10;){A='';while(j=N%19n,N/=19n,j<18)A+='URFDLB'[j/3n]+' 2\''[j%3n]+' ';f.mkdirSync(o=process.env.MAKEFUN_OUTPUT_DIR+'/i'+('00'+k).slice(-3));f.writeFileSync(o+'/solution.txt',A)}
+f=require('fs'),N=BigInt('0x'+f.readFileSync(__dirname+'/d','hex'))
+for(k=0;k++<10;){A='';while(j=N%19n,N/=19n,j<18)A+='URFDLB'[j/3n]+' 2\''[j%3n]+' ';f.mkdirSync(o=process.env.MAKEFUN_OUTPUT_DIR+'/i'+('00'+k).slice(-3));f.writeFileSync(o+='/solution.txt',A)}
