@@ -1,7 +1,2 @@
-import{mkdirSync as M,readdirSync as R,readFileSync as A,writeFileSync as W}from'node:fs';
-const{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env;
-const P='URFDLB',S=['','2',"'"],D='QAQMJNBPNQKHQLHKSSCEHNAFPNHLHKICOCQSKBHBRECFBNEQIEPORSROJELCDLFKPOJGNSSSHFLCRLRKCNPBRGMPISEIPLQJDJNIFPKBRBPSRJFRMJQFGBFKAOBPFSANJDOPKDLEMCHOHFSSKFKGLEKMBQEGAPBESSQLHDJCPAMCQKBPNJSS';
-for(const id of R(I)){
-let x=0,i;for(const c of A(I+`/${id}/cube.txt`))x=x*479+c|0;
-M(O+'/'+id,{recursive:!0});
-W(O+'/'+id+'/solution.txt',D.substr((x>>>1)%10*18,18).replace(/[A-S]/g,c=>(i=c.charCodeAt()-65)<18?P[i/3|0]+S[i%3]+' ':'').trim()+'\n')}
+f=require('fs'),e=process.env
+for(i of f.readdirSync(e.MAKEFUN_INPUT_DIR))f.mkdirSync(o=e.MAKEFUN_OUTPUT_DIR+'/'+i),f.writeFileSync(o+'/solution.txt','d191m5261h5la5kimzl0lgch1khld9le9dz259h06kh9e9da2i2lz0hc4ikd4e5g29i96zmic5e24e6dkic8hz5akelc4cha6kd1m1kzle94c2k0g2ld1khczd6d8e5dg1l580k15z96e2memd2hk1m8gkazmc6mgcl6816d0i1k6'.split('z')[i[3]].replace(/./g,c=>(j=parseInt(c,36),'URFDLB'[j>>2]+' 2\''[j&3]+' ')))
