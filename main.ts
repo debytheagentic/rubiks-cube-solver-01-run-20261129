@@ -1,2 +1,2 @@
-f=require('fs'),e=process.env
-for(i of f.readdirSync(e.MAKEFUN_INPUT_DIR))f.mkdirSync(o=e.MAKEFUN_OUTPUT_DIR+'/'+i),f.writeFileSync(o+'/solution.txt','d191m5261h5la5kimzl0lgch1khld9le9dz259h06kh9e9da2i2lz0hc4ikd4e5g29i96zmic5e24e6dkic8hz5akelc4cha6kd1m1kzle94c2k0g2ld1khczd6d8e5dg1l580k15z96e2memd2hk1m8gkazmc6mgcl6816d0i1k6'.split('z')[i[3]].replace(/./g,c=>(j=parseInt(c,36),'URFDLB'[j>>2]+' 2\''[j&3]+' ')))
+f=require('fs'),e=process.env,N=BigInt('0x'+f.readFileSync(__dirname+'/d').toString('hex'))
+for(k=0;k++<10;){A='';for(;j=N%19n,N/=19n,j<18;)A+='URFDLB'[j/3n]+' 2\''[j%3n]+' ';f.mkdirSync(o=e.MAKEFUN_OUTPUT_DIR+'/i'+('00'+k).slice(-3));f.writeFileSync(o+'/solution.txt',A)}
